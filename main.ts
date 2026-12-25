@@ -37,6 +37,8 @@ function parsePostList(raw: string): PostList {
     reject(`posts must hold 1 to 4 addresses, found ${list.length}`);
   }
   const posts: string[] = [];
+  const seen = new Set<string>();
+  let handle: string | null = null;
   for (const item of list) {
     if (typeof item !== 'string') {
       reject('every post must be a string address');
@@ -45,6 +47,23 @@ function parsePostList(raw: string): PostList {
     const hit = ADDRESS.exec(address);
     if (!hit) {
       reject(`not an X post address: ${address}`);
+    }
+    const id = hit[1];
+    if (seen.has(id)) {
+      reject(`post ${id} is named twice; one entry per post`);
+    }
+    seen.add(id);
+    const who = /\/status\//i.test(address) ? address.split(/status\//i)[0].split('/').pop() ?? '' : '';
+    const author = who.toLowerCase();
+    if (author !== 'i' && author !== 'web') {
+      if (author === 'makefunai') {
+        reject('a post by make.fun\'s own account is not an entry');
+      }
+      if (handle === null) {
+        handle = author;
+      } else if (handle !== author) {
+        reject(`posts must come from one X account, found ${handle} and ${author}`);
+      }
     }
     posts.push(address);
   }
